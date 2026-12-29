@@ -41,7 +41,7 @@
 </div>
 <div id="adminHelp" class="small"></div>
 </section></main><footer>Seducción 24/7 · Luna Park · Restrepo</footer>
-<div id="loginModal" class="modal"><div class="modalbox"><div class="adminrow"><h2>Acceso administrador</h2><button class="secondary" onclick="closeLogin()">Cerrar</button></div><label>Correo electrónico<input id="email" type="email" autocomplete="username"></label><label>Contraseña<input id="password" type="password" autocomplete="current-password"></label><button id="signInBtn" onclick="login()">Ingresar</button><p id="loginMessage" class="small"></p></div></div>
+<div id="loginModal" class="modal"><div class="modalbox"><div class="adminrow"><h2>Acceso administrador</h2><button class="secondary" onclick="closeLogin()">Cerrar</button></div><label>Usuario<input id="email" type="text" autocomplete="username" placeholder="Luna Park, Restrepo o correo de administrador"></label><label>Contraseña<input id="password" type="password" autocomplete="current-password"></label><button id="signInBtn" onclick="login()">Ingresar</button><p id="loginMessage" class="small"></p></div></div>
 <script>
 const cfg=window.SEDUCCION_CONFIG||{};let sb=null,items=[],editing=null,role=null,storeName=null,isMainAdmin=false;
 const $=id=>document.getElementById(id);
@@ -50,7 +50,19 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&l
 function configured(){return cfg.SUPABASE_URL&&cfg.SUPABASE_URL.startsWith('https://')&&cfg.SUPABASE_PUBLISHABLE_KEY&&cfg.SUPABASE_PUBLISHABLE_KEY.startsWith('sb_publishable_')}
 function openLogin(){if(!sb){alert('Falta configurar config.js con los datos públicos de Supabase.');return}$('loginModal').classList.add('open')}
 function closeLogin(){$('loginModal').classList.remove('open')}
-async function login(){let email=$('email').value.trim(),password=$('password').value;$('loginMessage').textContent='Ingresando…';let {error}=await sb.auth.signInWithPassword({email,password});if(error){$('loginMessage').textContent='No se pudo ingresar: '+error.message;return}closeLogin();await checkAuth();await load()}
+async function login(){
+ let username=$('email').value.trim(),password=$('password').value;
+ const key=username.toLocaleLowerCase('es-CO').replace(/\\s+/g,' ');
+ const internalUsers={
+  'luna park':'anasofiamolinalunapark@gmail.com',
+  'restrepo':'anasofiamolinarestrepo@gmail.com'
+ };
+ const email=internalUsers[key]||username;
+ $('loginMessage').textContent='Ingresando…';
+ let {error}=await sb.auth.signInWithPassword({email,password});
+ if(error){$('loginMessage').textContent='No se pudo ingresar. Revisa el usuario y la contraseña.';return}
+ closeLogin();await checkAuth();await load()
+ }
 async function logout(){await sb.auth.signOut();await checkAuth();await load()}
 async function checkAuth(){
  const {data:{user}}=await sb.auth.getUser();role=null;storeName=null;isMainAdmin=false;
@@ -118,3 +130,4 @@ $('search').addEventListener('input',render);$('category').addEventListener('cha
  try{sb=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_PUBLISHABLE_KEY);await checkAuth();await load();sb.auth.onAuthStateChange(()=>setTimeout(async()=>{await checkAuth();await load()},0))}
  catch(e){$('products').innerHTML='<div class="empty">Error de conexión: '+esc(e.message)+'</div>'}})();
 </script></body></html>
+
