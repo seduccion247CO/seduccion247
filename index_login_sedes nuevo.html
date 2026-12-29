@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Seducción 24/7 | Catálogo</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<style>
+:root{--pink:#f01870;--wine:#4a102d;--bg:#100d12;--panel:#1b1720;--muted:#b9aeb8;--gold:#d6ad62;--line:#493344}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#fff;font:15px Arial,sans-serif}header{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:12px 5%;background:#17131a;border-bottom:1px solid #382333;position:sticky;top:0;z-index:3}.brand img{width:230px;height:76px;object-fit:contain;border-radius:8px}.nav{display:flex;gap:10px;flex-wrap:wrap}button,.btn{border:0;border-radius:10px;padding:11px 16px;background:var(--pink);color:white;font-weight:700;cursor:pointer}.secondary{background:#302733;border:1px solid #594052}.wrap{max-width:1180px;margin:auto;padding:28px 20px}.hero{background:linear-gradient(115deg,#291321,#130f18 65%,#351126);border:1px solid #51253c;border-radius:22px;padding:34px;margin-bottom:28px}.hero h1{font-size:clamp(28px,4vw,46px);margin:0 0 10px}.hero p{color:#d4c4ce;max-width:720px;line-height:1.5}.tools{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}.tools input,.tools select,input,textarea,select{background:#211b25;border:1px solid #514050;color:#fff;padding:11px;border-radius:9px;min-width:0}.tools input{flex:1;min-width:220px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:16px}.card{background:var(--panel);border:1px solid #382b39;border-radius:15px;overflow:hidden}.photo{height:190px;background:#eee;display:flex;align-items:center;justify-content:center;color:#555}.photo img{width:100%;height:100%;object-fit:contain}.info{padding:14px}.cat{color:#f3b8d0;font-size:11px;text-transform:uppercase}.price{font-size:21px;font-weight:800;margin:8px 0}.stock{color:#d7cbd3;font-size:12px;line-height:1.7}.empty{border:1px dashed #614256;border-radius:15px;padding:35px;text-align:center;color:var(--muted)}.panel{display:none;margin-top:30px;background:#19151d;border:1px solid #553047;border-radius:18px;padding:20px}.panel.open{display:block}.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.formgrid label{display:flex;flex-direction:column;gap:6px;color:#e5d6df;font-size:13px}.wide{grid-column:1/-1}.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.adminrow{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.small{font-size:12px;color:var(--muted)}.modal{display:none;position:fixed;inset:0;background:#000b;z-index:10;align-items:center;justify-content:center;padding:18px}.modal.open{display:flex}.modalbox{width:min(440px,100%);background:#1b1720;border:1px solid #68425a;border-radius:18px;padding:22px}.modalbox label{display:flex;flex-direction:column;gap:7px;margin:12px 0}.status{padding:10px 12px;border-radius:10px;background:#29212c;color:#e8dbe4;margin:12px 0}.hidden{display:none!important}footer{text-align:center;padding:35px;color:#9c8d98}@media(max-width:650px){header{align-items:flex-start;flex-direction:column}.brand img{width:190px;height:62px}.formgrid{grid-template-columns:1fr}.hero{padding:24px}}
+</style></head>
+<body>
+<header><div class="brand"><img src="logo.png" alt="Seducción 24/7"></div><nav class="nav"><button class="secondary" onclick="document.getElementById('catalogo').scrollIntoView()">Ver catálogo</button><button id="loginBtn" onclick="openLogin()">Administrar</button><button id="logoutBtn" class="secondary hidden" onclick="logout()">Cerrar sesión</button></nav></header>
+<main class="wrap"><section class="hero"><h1>Descubre tu lado de la seducción</h1><p>Explora nuestro catálogo y consulta la disponibilidad de productos en nuestras dos sedes: Luna Park y Restrepo.</p><button onclick="document.getElementById('catalogo').scrollIntoView()">Explorar productos</button></section>
+<section id="catalogo"><h2>Catálogo de productos</h2><div class="tools"><input id="search" placeholder="Buscar producto…"><select id="category"><option value="">Todas las categorías</option></select></div><div id="products" class="grid"><div class="empty">Conectando con el catálogo…</div></div></section>
+<section id="admin" class="panel">
+<div class="adminrow"><div><h2 id="panelTitle">Administración</h2><p class="small">Acceso según el rol asignado a tu cuenta.</p></div><button class="secondary" onclick="document.getElementById('admin').classList.remove('open')">Cerrar panel</button></div>
+<div id="adminStatus" class="status">Comprobando acceso…</div>
+<div id="mainAdmin" class="hidden">
+<h3>Productos e inventario</h3>
+<form id="productForm"><div class="formgrid">
+<label>Nombre del producto<input id="name" required></label><label>Categoría<input id="cat"></label>
+<label>Precio de venta (COP)<input id="price" type="number" min="0" step="1" required></label>
+<label>Valor costo (COP) — privado<input id="costPrice" type="number" min="0" step="1" value="0"></label>
+<label>Referencia / código<input id="sku"></label>
+<label>Unidades Luna Park<input id="luna" type="number" min="0" step="1" value="0" required></label>
+<label>Unidades Restrepo<input id="restrepo" type="number" min="0" step="1" value="0" required></label>
+<label class="wide">Descripción<textarea id="description" rows="2"></textarea></label>
+<label class="wide">Fotografía del producto<input id="photo" type="file" accept="image/*"></label>
+</div><div class="actions"><button type="submit" id="saveBtn">Guardar producto</button><button type="button" class="secondary" onclick="resetForm()">Limpiar</button></div></form>
+</div>
+<div id="storeSales" class="hidden">
+<h3 id="salesTitle">Registrar ventas</h3>
+<p class="small">Ingresa las unidades vendidas de cada producto al finalizar el día. Solo se descontarán del inventario de tu sede.</p>
+<div id="salesRows"></div>
+<div class="actions"><button id="saveSalesBtn" onclick="saveSales()">Guardar ventas</button></div>
+<div id="salesMessage" class="status"></div>
+</div>
+<div id="adminReports" class="hidden">
+<h3>Historial de movimientos</h3><button class="secondary" onclick="loadMovements()">Actualizar historial</button>
+<div id="movementsTable" class="small"></div>
+</div>
+<div id="adminHelp" class="small"></div>
+</section></main><footer>Seducción 24/7 · Luna Park · Restrepo</footer>
+<div id="loginModal" class="modal"><div class="modalbox"><div class="adminrow"><h2>Acceso administrador</h2><button class="secondary" onclick="closeLogin()">Cerrar</button></div><label>Usuario<input id="email" type="text" autocomplete="username" placeholder="Luna Park, Restrepo o correo de administrador"></label><label>Contraseña<input id="password" type="password" autocomplete="current-password"></label><button id="signInBtn" onclick="login()">Ingresar</button><p id="loginMessage" class="small"></p></div></div>
+<script>
+const cfg=window.SEDUCCION_CONFIG||{};let sb=null,items=[],editing=null,role=null,storeName=null,isMainAdmin=false;
+const $=id=>document.getElementById(id);
+function money(n){return new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(Number(n)||0)}
+function esc(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
+function configured(){return cfg.SUPABASE_URL&&cfg.SUPABASE_URL.startsWith('https://')&&cfg.SUPABASE_PUBLISHABLE_KEY&&cfg.SUPABASE_PUBLISHABLE_KEY.startsWith('sb_publishable_')}
+function openLogin(){if(!sb){alert('Falta configurar config.js con los datos públicos de Supabase.');return}$('loginModal').classList.add('open')}
+function closeLogin(){$('loginModal').classList.remove('open')}
+async function login(){
+ let username=$('email').value.trim(),password=$('password').value;
+ const key=username.toLocaleLowerCase('es-CO').replace(/\\s+/g,' ');
+ const internalUsers={
+  'luna park':'anasofiamolinalunapark@gmail.com',
+  'restrepo':'anasofiamolinarestrepo@gmail.com'
+ };
+ const email=internalUsers[key]||username;
+ $('loginMessage').textContent='Ingresando…';
+ let {error}=await sb.auth.signInWithPassword({email,password});
+ if(error){$('loginMessage').textContent='No se pudo ingresar. Revisa el usuario y la contraseña.';return}
+ closeLogin();await checkAuth();await load()
+ }
+async function logout(){await sb.auth.signOut();await checkAuth();await load()}
+async function checkAuth(){
+ const {data:{user}}=await sb.auth.getUser();role=null;storeName=null;isMainAdmin=false;
+ if(user){const {data,error}=await sb.from('admin_profiles').select('role').eq('user_id',user.id).maybeSingle();if(!error&&data){role=data.role;isMainAdmin=role==='admin';storeName=role==='store_luna'?'Luna Park':role==='store_restrepo'?'Restrepo':null}}
+ const signed=!!role;
+ $('loginBtn').classList.toggle('hidden',signed);$('logoutBtn').classList.toggle('hidden',!signed);
+ $('admin').classList.toggle('open',signed);
+ $('mainAdmin').classList.toggle('hidden',!isMainAdmin);
+ $('adminReports').classList.toggle('hidden',!isMainAdmin);
+ $('storeSales').classList.toggle('hidden',!(role==='store_luna'||role==='store_restrepo'));
+ $('panelTitle').textContent=isMainAdmin?'Administración principal':`Ventas · ${storeName||''}`;
+ $('adminStatus').textContent=!signed?'Tu cuenta no tiene un perfil administrativo asignado.':isMainAdmin?'Acceso principal autorizado. Puedes administrar productos, costos e inventarios.':`Acceso autorizado para ${storeName}. Puedes registrar ventas, pero no modificar existencias.`;
+ $('adminHelp').textContent='Los cambios y movimientos se guardan en Supabase.';
+ if(signed&&!isMainAdmin){$('salesTitle').textContent=`Ventas del día · ${storeName}`;renderSalesRows()}
+ if(isMainAdmin) await loadMovements();
+}
+async function load(){
+ if(!sb){$('products').innerHTML='<div class="empty">Falta configurar la conexión con Supabase en config.js.</div>';return}
+ let {data:p,error}=await sb.from('products').select('*').eq('active',true).order('name');
+ if(error){$('products').innerHTML='<div class="empty">No se pudo cargar el catálogo: '+esc(error.message)+'</div>';return}
+ let {data:inv,error:ie}=await sb.from('inventory').select('product_id,store,quantity');
+ if(ie){$('products').innerHTML='<div class="empty">No se pudo cargar la disponibilidad: '+esc(ie.message)+'</div>';return}
+ items=(p||[]).map(x=>({...x,luna:(inv||[]).find(y=>y.product_id===x.id&&y.store==='Luna Park')?.quantity||0,restrepo:(inv||[]).find(y=>y.product_id===x.id&&y.store==='Restrepo')?.quantity||0,cost_price:null}));
+ if(isMainAdmin&&items.length){let {data:costs,error:ce}=await sb.from('product_costs').select('product_id,cost_price');if(!ce){items=items.map(x=>({...x,cost_price:(costs||[]).find(c=>c.product_id===x.id)?.cost_price??0}))}}
+ render();if(role==='store_luna'||role==='store_restrepo')renderSalesRows();
+}
+function render(){
+ let q=$('search').value.toLowerCase(),old=$('category').value,cats=[...new Set(items.map(x=>x.category).filter(Boolean))].sort();
+ $('category').innerHTML='<option value="">Todas las categorías</option>'+cats.map(x=>`<option value="${esc(x)}">${esc(x)}</option>`).join('');$('category').value=cats.includes(old)?old:'';
+ let c=$('category').value,filtered=items.filter(x=>(!q||[x.name,x.category,x.reference].join(' ').toLowerCase().includes(q))&&(!c||x.category===c));
+ $('products').innerHTML=filtered.length?filtered.map(x=>`<article class="card"><div class="photo">${x.image_url?`<img src="${esc(x.image_url)}" alt="${esc(x.name)}">`:'Foto pendiente'}</div><div class="info"><div class="cat">${esc(x.category||'Sin categoría')}</div><h3>${esc(x.name)}</h3><div class="price">${money(x.price)}</div><div class="stock">Luna Park: ${x.luna} unidades<br>Restrepo: ${x.restrepo} unidades</div>${x.description?`<p class="small">${esc(x.description)}</p>`:''}${isMainAdmin?`<div class="small">Valor costo: ${money(x.cost_price)}</div><div class="actions"><button class="secondary" onclick="editProduct('${x.id}')">Editar</button><button class="secondary" onclick="removeProduct('${x.id}')">Eliminar</button></div>`:''}</div></article>`).join(''):'<div class="empty">Todavía no hay productos.</div>';
+}
+async function uploadPhoto(file){if(!file)return null;let ext=(file.name.split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg',path=crypto.randomUUID()+'.'+ext;let {error}=await sb.storage.from('product-images').upload(path,file,{upsert:true,contentType:file.type||'image/jpeg'});if(error)throw error;return sb.storage.from('product-images').getPublicUrl(path).data.publicUrl}
+$('productForm').addEventListener('submit',async e=>{
+ e.preventDefault();if(!isMainAdmin)return;let btn=$('saveBtn');btn.disabled=true;btn.textContent='Guardando…';
+ try{let old=items.find(x=>x.id===editing),file=$('photo').files[0],image_url=file?await uploadPhoto(file):(old?.image_url||null);
+ let payload={name:$('name').value.trim(),category:$('cat').value.trim()||null,price:Number($('price').value),reference:$('sku').value.trim()||null,description:$('description').value.trim()||null,image_url,active:true};
+ let id=editing;if(editing){let {error}=await sb.from('products').update(payload).eq('id',editing);if(error)throw error}else{let {data,error}=await sb.from('products').insert(payload).select('id').single();if(error)throw error;id=data.id}
+ let cost={product_id:id,cost_price:Number($('costPrice').value)||0,updated_at:new Date().toISOString()};let {error:costError}=await sb.from('product_costs').upsert(cost,{onConflict:'product_id'});if(costError)throw costError;
+ for(let [store,qty,prev] of [['Luna Park',Number($('luna').value),old?.luna||0],['Restrepo',Number($('restrepo').value),old?.restrepo||0]]){let {error}=await sb.from('inventory').upsert({product_id:id,store,quantity:qty},{onConflict:'product_id,store'});if(error)throw error;if(qty!==prev){let {error:me}=await sb.from('inventory_movements').insert({product_id:id,store,movement_type:'ajuste',quantity:Math.max(1,Math.abs(qty-prev)),notes:`Ajuste de inventario: ${prev} a ${qty}`});if(me)throw me}}
+ resetForm();await load();alert('Producto guardado correctamente.');
+ }catch(err){alert('No se pudo guardar: '+err.message)}finally{btn.disabled=false;btn.textContent='Guardar producto'}
+});
+function editProduct(id){if(!isMainAdmin)return;let x=items.find(y=>y.id===id);if(!x)return;editing=id;for(let [k,v] of Object.entries({name:x.name,cat:x.category||'',price:x.price,costPrice:x.cost_price??0,sku:x.reference||'',luna:x.luna,restrepo:x.restrepo,description:x.description||''}))$(k).value=v;$('photo').value='';$('admin').classList.add('open');$('admin').scrollIntoView({behavior:'smooth'})}
+async function removeProduct(id){if(!isMainAdmin||!confirm('¿Desactivar este producto del catálogo?'))return;let {error}=await sb.from('products').update({active:false}).eq('id',id);if(error)alert(error.message);else await load()}
+function resetForm(){editing=null;$('productForm').reset();$('luna').value=0;$('restrepo').value=0;$('costPrice').value=0}
+function renderSalesRows(){
+ const sid=storeName; if(!sid)return;
+ $('salesRows').innerHTML=items.map(x=>`<div class="adminrow" style="padding:10px;border-bottom:1px solid #493344"><div><b>${esc(x.name)}</b><div class="small">Disponible: ${sid==='Luna Park'?x.luna:x.restrepo}</div></div><label style="display:flex;gap:8px;align-items:center">Vendidas <input type="number" min="0" step="1" value="0" data-sale-product="${esc(x.id)}" data-stock="${sid==='Luna Park'?x.luna:x.restrepo}" style="width:90px"></label></div>`).join('');
+}
+async function saveSales(){
+ if(!storeName)return;const inputs=[...document.querySelectorAll('[data-sale-product]')];const sales=inputs.map(i=>({product_id:i.dataset.saleProduct,quantity:Number(i.value)})).filter(x=>x.quantity>0);
+ if(!sales.length){$('salesMessage').textContent='Ingresa al menos una cantidad vendida.';return}
+ for(const sale of sales){const inp=inputs.find(i=>i.dataset.saleProduct===sale.product_id);if(sale.quantity>Number(inp.dataset.stock)){ $('salesMessage').textContent='Una cantidad supera las existencias disponibles. Revisa los datos.';return}}
+ const btn=$('saveSalesBtn');btn.disabled=true;btn.textContent='Guardando…';
+ try{const {data,error}=await sb.rpc('register_store_sales',{p_sales:sales,p_notes:'Ventas registradas al finalizar el día'});if(error)throw error;$('salesMessage').textContent=`Ventas guardadas. Se descontaron ${sales.length} productos de ${storeName}.`;await load();}catch(e){$('salesMessage').textContent='No se pudieron guardar las ventas: '+e.message}finally{btn.disabled=false;btn.textContent='Guardar ventas'}
+}
+async function loadMovements(){
+ if(!isMainAdmin)return;const {data,error}=await sb.from('inventory_movements').select('store,movement_type,quantity,notes,created_at,product_id').order('created_at',{ascending:false}).limit(100);
+ if(error){$('movementsTable').textContent='No se pudo cargar el historial: '+error.message;return}
+ const rows=data||[];$('movementsTable').innerHTML=rows.length?'<table style="width:100%;text-align:left;border-collapse:collapse"><tr><th>Sede</th><th>Movimiento</th><th>Cantidad</th><th>Fecha</th></tr>'+rows.map(r=>`<tr><td>${esc(r.store)}</td><td>${esc(r.movement_type)}</td><td>${r.quantity}</td><td>${new Date(r.created_at).toLocaleString('es-CO')}</td></tr>`).join('')+'</table>':'Sin movimientos registrados.';
+}
+$('search').addEventListener('input',render);$('category').addEventListener('change',render);
+(async()=>{if(!configured()){$('products').innerHTML='<div class="empty">Falta configurar config.js con la URL y Publishable key de Supabase.</div>';return}
+ try{sb=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_PUBLISHABLE_KEY);await checkAuth();await load();sb.auth.onAuthStateChange(()=>setTimeout(async()=>{await checkAuth();await load()},0))}
+ catch(e){$('products').innerHTML='<div class="empty">Error de conexión: '+esc(e.message)+'</div>'}})();
+</script></body></html>
