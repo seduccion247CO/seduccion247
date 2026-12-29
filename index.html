@@ -118,16 +118,24 @@ async function saveSales(){
  if(!sales.length){$('salesMessage').textContent='Ingresa al menos una cantidad vendida.';return}
  for(const sale of sales){const inp=inputs.find(i=>i.dataset.saleProduct===sale.product_id);if(sale.quantity>Number(inp.dataset.stock)){ $('salesMessage').textContent='Una cantidad supera las existencias disponibles. Revisa los datos.';return}}
  const btn=$('saveSalesBtn');btn.disabled=true;btn.textContent='Guardando…';
- try{const {data,error}=await sb.rpc('register_store_sales',{p_sales:sales,p_notes:'Ventas registradas al finalizar el día'});if(error)throw error;$('salesMessage').textContent=`Ventas guardadas. Se descontaron ${sales.length} productos de ${storeName}.`;await load();}catch(e){$('salesMessage').textContent='No se pudieron guardar las ventas: '+e.message}finally{btn.disabled=false;btn.textContent='Guardar ventas'}
+ try{
+ const details=sales.map(s=>{const product=items.find(x=>x.id===s.product_id);return `${product?.name||'Producto'}: ${s.quantity} ${s.quantity===1?'unidad':'unidades'}`});
+ const {data,error}=await sb.rpc('register_store_sales',{p_sales:sales,p_notes:'Ventas registradas al finalizar el día'});if(error)throw error;
+ $('salesMessage').innerHTML='<b>Ventas guardadas correctamente.</b><br>Se descontaron de '+esc(storeName)+':<br>'+details.map(x=>'• '+esc(x)).join('<br>');
+ await load();
+ }catch(e){$('salesMessage').textContent='No se pudieron guardar las ventas: '+e.message}finally{btn.disabled=false;btn.textContent='Guardar ventas'}
 }
 async function loadMovements(){
  if(!isMainAdmin)return;const {data,error}=await sb.from('inventory_movements').select('store,movement_type,quantity,notes,created_at,product_id').order('created_at',{ascending:false}).limit(100);
  if(error){$('movementsTable').textContent='No se pudo cargar el historial: '+error.message;return}
- const rows=data||[];$('movementsTable').innerHTML=rows.length?'<table style="width:100%;text-align:left;border-collapse:collapse"><tr><th>Sede</th><th>Movimiento</th><th>Cantidad</th><th>Fecha</th></tr>'+rows.map(r=>`<tr><td>${esc(r.store)}</td><td>${esc(r.movement_type)}</td><td>${r.quantity}</td><td>${new Date(r.created_at).toLocaleString('es-CO')}</td></tr>`).join('')+'</table>':'Sin movimientos registrados.';
+ const rows=data||[];
+ const productIds=[...new Set(rows.map(r=>r.product_id).filter(Boolean))];
+ let productNames={};
+ if(productIds.length){const {data:products}=await sb.from('products').select('id,name').in('id',productIds);(products||[]).forEach(p=>productNames[p.id]=p.name)}
+ $('movementsTable').innerHTML=rows.length?'<table style="width:100%;text-align:left;border-collapse:collapse"><tr><th>Sede</th><th>Producto</th><th>Movimiento</th><th>Cantidad</th><th>Fecha</th></tr>'+rows.map(r=>`<tr><td>${esc(r.store)}</td><td>${esc(productNames[r.product_id]||'Producto')}</td><td>${esc(r.movement_type)}</td><td>${r.quantity}</td><td>${new Date(r.created_at).toLocaleString('es-CO')}</td></tr>`).join('')+'</table>':'Sin movimientos registrados.';
 }
 $('search').addEventListener('input',render);$('category').addEventListener('change',render);
 (async()=>{if(!configured()){$('products').innerHTML='<div class="empty">Falta configurar config.js con la URL y Publishable key de Supabase.</div>';return}
  try{sb=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_PUBLISHABLE_KEY);await checkAuth();await load();sb.auth.onAuthStateChange(()=>setTimeout(async()=>{await checkAuth();await load()},0))}
  catch(e){$('products').innerHTML='<div class="empty">Error de conexión: '+esc(e.message)+'</div>'}})();
 </script></body></html>
-
